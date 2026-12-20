@@ -356,3 +356,26 @@
 @media(max-width:760px){.hero,.js-motion .hero{height:205svh;min-height:0}}
 @media(max-width:480px){.hero,.js-motion .hero{height:195svh;min-height:0}}
 @media(prefers-reduced-motion:reduce){.hero,.js-motion .hero{height:100svh}.hero-pin{position:relative}}
+
+/* Keep the hand-off message visible as it shrinks toward the route. */
+.hero-message{transform:translate(-50%,var(--message-shift,0px)) scale(calc(1 - .5 * var(--message-progress,0)))}
+/* Give the mobile route a real drawing height; flex auto was collapsing it. */
+@media(max-width:760px){
+  .route-stage,.js-motion .route-stage{overflow:visible}
+  .route-scene,.js-motion .route-scene{flex:none;height:660px;min-height:660px}
+  .mg-user-a{left:75%;top:9%}
+  .mg-phone-a{left:70%;top:27%}
+  .mg-phone-b{left:30%;top:65%}
+  .mg-user-b{left:25%;top:84%}
+  .mg-msg.mg-out,.mg-msg.mg-in{width:auto;max-width:none;white-space:nowrap;font-size:10px;line-height:1.55}
+  .hero-message{max-width:88vw;white-space:normal;text-align:center;line-height:1.5}
+}
+@media(max-width:480px){
+  .route-scene,.js-motion .route-scene{height:620px;min-height:620px}
+  .mg-msg.mg-out,.mg-msg.mg-in{font-size:9px}
+  .hero-message{font-size:12px;padding:8px 12px}
+}
+.handoff-message{position:fixed;left:50%;top:94svh;z-index:48;opacity:0;pointer-events:none;white-space:nowrap;background:var(--accent);color:#171324;border-radius:20px 20px 5px 20px;padding:8px 18px;font-size:15px;font-weight:800;box-shadow:0 12px 30px #a99bff55;will-change:top,left,transform,opacity}
+.handoff-message span{font-size:10px;margin-right:8px}
+@media(max-width:480px){.handoff-message{font-size:12px;padding:8px 12px}}
+@media(prefers-reduced-motion:reduce){.handoff-message{display:none}}

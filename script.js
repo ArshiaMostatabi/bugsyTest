@@ -128,6 +128,10 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const hero=document.querySelector('.hero');
 const heroPin=document.querySelector('.hero-pin');
 const heroCopy=document.querySelector('.hero-copy');
+const heroMessage=document.querySelector('.hero-message');
+const handoffMessage=heroMessage.cloneNode(true);
+handoffMessage.className='handoff-message';
+document.body.append(handoffMessage);
 const experience=document.querySelector('.experience');
 const access=document.querySelector('.access');
 const header=document.querySelector('.header');
@@ -179,10 +183,11 @@ function renderHero(scroll){
   heroPin.style.setProperty('--dark-reveal',dark);
   heroPin.style.setProperty('--screen-opacity',1-phase(p,.67,.77));
   heroPin.style.setProperty('--backdrop-opacity',phase(p,.94,1));
-  const messageProgress=phase(p,.76,.93);
-  const messageOpacity=phase(p,.72,.79)*(1-phase(p,.89,.97));
+  const messageProgress=phase(p,.76,1);
+  const messageOpacity=phase(p,.72,.79)*(1-phase(p,.995,1));
   heroPin.style.setProperty('--message-progress',messageProgress);
   heroPin.style.setProperty('--message-opacity',messageOpacity);
+  heroPin.style.setProperty('--message-shift',`${messageProgress*m.height*.42}px`);
   heroPin.style.setProperty('--edge-color',`rgb(${lerp(17,18,zoom)} ${lerp(17,18,zoom)} ${lerp(17,18,zoom)})`);
   heroCopy.inert=copyFade>.98;
   hero.dataset.phase=p<.06?'intro':p<.43?'merge':p<.65?'dark-reveal':p<.77?'single-dark':'section-transition';
@@ -201,6 +206,31 @@ const codeText=document.querySelector('.mg-code');
 const CIPHER='Q7AIR·R2X9';
 const GLYPHS='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 let routePoints=[],routeSteps=[];
+let routeVisible=false,routeStarted=false;
+function renderHandoff(scroll,view){
+  if(reducedMotion.matches||routeStarted||!routePoints.length){
+    handoffMessage.style.opacity='0';
+    return 0;
+  }
+  const heroEnd=hero.offsetTop+hero.offsetHeight-view;
+  const first=routePoints[0];
+  const sceneRect=routeScene.getBoundingClientRect();
+  const targetPageY=scroll+sceneRect.top+first.y;
+  const finishScroll=targetPageY-view*.55;
+  const p=clamp((scroll-heroEnd)/Math.max(view*.45,finishScroll-heroEnd));
+  if(scroll<heroEnd){handoffMessage.style.opacity='0';return p;}
+  const eased=phase(p,0,1);
+  const startX=view===0?0:window.innerWidth*.5;
+  const startY=view*.94;
+  const targetX=sceneRect.left+first.x;
+  const targetY=sceneRect.top+first.y;
+  handoffMessage.style.left=`${lerp(startX,targetX,eased)}px`;
+  handoffMessage.style.top=`${lerp(startY,targetY,eased)}px`;
+  handoffMessage.style.transform=`translate(-50%,-50%) scale(${lerp(.5,.72,eased)})`;
+  handoffMessage.style.opacity=p>=1?'0':'1';
+  if(p>=1&&routeVisible){routeStarted=true;playRoute();}
+  return p;
+}
 function measureRoute(){
   if(!routeScene)return;
   routeScene.style.setProperty('--mg-scene-h',routeScene.clientHeight+'px');
@@ -241,7 +271,7 @@ function playRoute(){
   const hold=900;
   function frame(now){
     const elapsed=(now-start)%(duration+hold);
-    renderRoute(clamp(elapsed/duration));
+    renderRoute(elapsed < duration ? .07 + .93 * clamp(elapsed / duration) : 1);
     routeFrame=requestAnimationFrame(frame);
   }
   routeFrame=requestAnimationFrame(frame);
@@ -279,6 +309,7 @@ function renderScroll(){
   for(const section of sections){if(section.getBoundingClientRect().top<=90) active=section;}
   header.classList.toggle('on-dark',active.classList.contains('dark'));
   renderHero(Math.max(0,y-hero.offsetTop));
+  renderHandoff(y,view);
   if(reducedMotion.matches) return;
   const expRect=experience.getBoundingClientRect();
   const expProgress=clamp((view*.35-expRect.top)/(experience.offsetHeight-view*.45));
@@ -291,11 +322,13 @@ function scheduleScroll(){if(!scheduled){scheduled=true;requestAnimationFrame(re
 window.addEventListener('scroll',scheduleScroll,{passive:true});
 if('IntersectionObserver' in window){
   const routeObserver=new IntersectionObserver(entries=>{
-    if(entries.some(entry=>entry.isIntersecting)) playRoute();
-    else if(routeFrame){cancelAnimationFrame(routeFrame);routeFrame=0;}
+    routeVisible=entries.some(entry=>entry.isIntersecting);
+    if(routeVisible&&routeStarted) playRoute();
+    else if(!routeVisible&&routeFrame){cancelAnimationFrame(routeFrame);routeFrame=0;}
+    scheduleScroll();
   },{threshold:.1});
   routeObserver.observe(routeScene);
-}else playRoute();
+}else{routeVisible=true;scheduleScroll();}
 window.addEventListener('resize',()=>{measureHero();measureRoute();scheduleScroll();},{passive:true});
 reducedMotion.addEventListener('change',()=>{
   document.documentElement.classList.toggle('js-motion',!reducedMotion.matches);
